@@ -4,7 +4,10 @@ Screenshots (pictures of a phone or computer screen) are found using quick clues
 the file's name, its type and its exact size.
 
 For other pictures, we measure how much of the picture is covered by text (see
-measure_text below), using a text finder that is passed in from outside.
+measure_text below), using a text finder that is passed in from outside. Pictures
+covered in text are then sorted by their camera details:
+  - with camera details:     the person took it, so it's a photo of a document.
+  - without camera details:  it came from somewhere else, so it's a greeting or meme.
 
 Pictures are opened read-only. Nothing is changed.
 """
@@ -13,6 +16,10 @@ import os
 import re
 
 from .forwarded import read_details
+
+# The two kinds of picture covered in text.
+GREETING = "greeting"   # greetings, memes and quotes
+DOCUMENT = "document"   # photos of bills, letters, receipts and other pages
 
 # Names that computers and phones give to screenshots, for example:
 #   "Screenshot 2024-05-01 at 10.15.32.png"   (newer Macs)
@@ -46,6 +53,19 @@ GRID = 100
 # careful second look (decision #13). 0.02 means 2%.
 SECOND_LOOK_FROM = 0.02
 
+# A picture is "covered in text" if text covers at least this share of it (decision #14).
+# 0.05 means 5%. In our tests, ordinary photos scored under 2% and greetings 8% or more.
+TEXT_HEAVY_FROM = 0.05
+
+# HEIC is the iPhone camera's own format, so a HEIC picture is the person's own photo
+# (decision #7). Pillow can't read HEIC details, so we don't try.
+CAMERA_FORMAT = ".heic"
+
+
+def has_camera_details(details):
+    """True if a picture has any camera details: the camera's make or model, or the date taken."""
+    return any(details.get(key) for key in ("camera_make", "camera_model", "date_taken"))
+
 
 def judge_screenshot(name, details):
     """Decide whether a picture is a screenshot.
@@ -60,11 +80,8 @@ def judge_screenshot(name, details):
     if details is None or os.path.splitext(name)[1].lower() != SCREENSHOT_EXTENSION:
         return None
 
-    has_camera_details = any(
-        details.get(key) for key in ("camera_make", "camera_model", "date_taken")
-    )
     size = tuple(sorted((details["width"], details["height"])))
-    if not has_camera_details and size in SCREEN_SIZES:
+    if not has_camera_details(details) and size in SCREEN_SIZES:
         return "it is the exact size of an iPhone or iPad screen"
 
     return None
@@ -123,3 +140,45 @@ def measure_text(path, find_text_boxes):
     if careful_boxes is None:
         return None
     return share_covered(careful_boxes)
+
+
+def judge_text_picture(share, camera_details):
+    """Decide what kind of text picture this is: GREETING, DOCUMENT, or None.
+
+    `share` is how much of the picture is covered by text (from measure_text).
+    `camera_details` is True if the person took the picture with their own camera.
+    This part has no Mac-specific code, so the same rules can move to a phone app.
+    """
+    if share is None or share < TEXT_HEAVY_FROM:
+        return None
+    return DOCUMENT if camera_details else GREETING
+
+
+def find_text_heavy(paths, find_text_boxes, skip=(), progress=None):
+    """Find pictures covered in text. Returns a list of (path, kind), biggest first.
+
+    `skip` are pictures not to check (screenshots, which are already listed).
+    `progress`, if given, is told after each picture how many have been checked so far,
+    so the person can see the tool is still working.
+    Pictures that can't be read are skipped.
+    """
+    skip = set(skip)
+    to_check = [path for path in paths if path not in skip]
+    results = []
+    for number, path in enumerate(to_check, start=1):
+        if os.path.splitext(path)[1].lower() == CAMERA_FORMAT:
+            camera_details = True
+        else:
+            details = read_details(path)
+            camera_details = None if details is None else has_camera_details(details)
+
+        if camera_details is not None:
+            kind = judge_text_picture(measure_text(path, find_text_boxes), camera_details)
+            if kind:
+                results.append((path, kind))
+
+        if progress:
+            progress(number, len(to_check))
+
+    results.sort(key=lambda r: (-os.path.getsize(r[0]), r[0]))
+    return results

@@ -241,3 +241,37 @@ Each entry has:
 - **Revisit when:** we test on real greetings, especially Hindi and other Indian languages. The
   careful look doesn't support those languages, and so far it has only seen one practice
   picture that we drew. Also revisit if the second look turns out to be too slow on large folders.
+
+## 14. Call a picture "covered in text" at 5%, and sort it by its camera details
+
+- **Date:** 4 Dec 2026
+- **Decision:** After the two-step check (decision #13), a picture counts as "covered in text"
+  if text covers at least 5% of it. If it has camera details, or is a HEIC file, the person
+  took it, so it's listed as a *photo of a document*. Without camera details, it's listed as a
+  *greeting, meme or quote*. Screenshots are already listed, so they aren't checked again.
+- **Why:** In our tests, all 179 real photos scored under 2%. The practice greetings and meme
+  scored 8–18%, the real Instagram quote 24%, and the practice bill 35%. 5% sits in the gap,
+  with room on both sides. Camera details are the same clue Milestone 2 uses, and they also
+  work on an iPhone, where file names don't help.
+- **Alternatives considered:**
+  - *A higher cut-off, like 10%:* fewer mistakes, but would miss the practice Hindi greeting (8%).
+  - *Read the words to tell greetings from documents* (e.g. "Good morning"): the careful
+    reader doesn't support Hindi, and we promised not to read the words.
+  - *One list for all text pictures:* simpler, but mixes important bills with throwaway greetings.
+- **Revisit when:** we test on real greetings (so far the cut-off is based on practice pictures
+  we drew). Also watch for documents *sent* through WhatsApp (such as a bill from a relative):
+  they have no camera details, so they will be listed as greetings.
+
+## 15. List chat-app pictures covered in text with greetings, not with possible family photos
+
+- **Date:** 4 Dec 2026
+- **Decision:** Chat-app pictures that are covered in text move from part 2 of the report to
+  "Greetings, memes and quotes" in part 3. Part 2 keeps the rest: chat-app pictures that may be
+  family photos, with their gentle warning. Each picture is listed only once.
+- **Why:** Decision #8 said to do this once greetings and memes could be spotted. Greetings are
+  usually the easiest pictures to let go of. Keeping them apart from possible family photos makes
+  part 2 shorter, so its warning means more.
+- **Alternatives considered:**
+  - *List them in both parts:* confusing, and the same picture would appear twice.
+  - *Keep part 2 as it was and add a label to each picture:* longer lists that are harder to read.
+- **Revisit when:** we test on a real WhatsApp folder.
