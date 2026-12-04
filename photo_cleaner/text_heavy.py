@@ -1,7 +1,7 @@
 """Find pictures with lots of text: screenshots, photos of documents, greetings and memes.
 
 Screenshots (pictures of a phone or computer screen) are found using quick clues only:
-the file's name, its type and its exact size.
+the file's name, its hidden "Screenshot" label, its type and its exact size.
 
 For other pictures, we measure how much of the picture is covered by text (see
 measure_text below), using a text finder that is passed in from outside. Pictures
@@ -22,18 +22,21 @@ GREETING = "greeting"   # greetings, memes and quotes
 DOCUMENT = "document"   # photos of bills, letters, receipts and other pages
 
 # Names that computers and phones give to screenshots, for example:
-#   "Screenshot 2024-05-01 at 10.15.32.png"   (newer Macs)
+#   "Screenshot 2024-05-01 at 10.15.32.png"   (newer Macs and iPhones)
 #   "Screen Shot 2019-05-01 at 10.15.32.png"  (older Macs)
 #   "Screenshot_20240501-101532.png"          (Android phones)
 # Capital or small letters don't matter.
 SCREENSHOT_NAME = re.compile(r"screen ?shot", re.IGNORECASE)
 
+# iPhones write this word into a screenshot's hidden details.
+SCREENSHOT_LABEL = "screenshot"
+
 # iPhone and iPad screenshots are saved as PNG files.
 SCREENSHOT_EXTENSION = ".png"
 
 # The exact sizes, in pixels (short side, long side), of iPhone and iPad screenshots.
-# A PNG of exactly one of these sizes, with no camera details, is almost certainly a
-# screenshot. Mac screens come in too many sizes to list, so Mac screenshots are only
+# A PNG of exactly one of these sizes, with no camera make or model, is almost certainly
+# a screenshot. Mac screens come in too many sizes to list, so Mac screenshots are only
 # spotted by their name.
 SCREEN_SIZES = {
     # iPhones, from the iPhone 5 onwards
@@ -53,9 +56,10 @@ GRID = 100
 # careful second look (decision #13). 0.02 means 2%.
 SECOND_LOOK_FROM = 0.02
 
-# A picture is "covered in text" if text covers at least this share of it (decision #14).
-# 0.05 means 5%. In our tests, ordinary photos scored under 2% and greetings 8% or more.
-TEXT_HEAVY_FROM = 0.05
+# A picture is "covered in text" if text covers at least this share of it (decisions #14
+# and #16). 0.04 means 4%. In our tests, real photos scored under 2%, and the lowest real
+# greeting (an ornate Diwali picture, mostly artwork) scored 5.1%.
+TEXT_HEAVY_FROM = 0.04
 
 # HEIC is the iPhone camera's own format, so a HEIC picture is the person's own photo
 # (decision #7). Pillow can't read HEIC details, so we don't try.
@@ -67,10 +71,17 @@ def has_camera_details(details):
     return any(details.get(key) for key in ("camera_make", "camera_model", "date_taken"))
 
 
+def as_text(value):
+    """Turn a hidden detail into plain text. Some are stored as raw bytes, some are missing."""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "ignore")
+    return str(value or "")
+
+
 def judge_screenshot(name, details):
     """Decide whether a picture is a screenshot.
 
-    `details` are the picture's size and camera details (from forwarded.read_details),
+    `details` are the picture's size and hidden details (from forwarded.read_details),
     or None if they couldn't be read. Returns a reason in plain words, or None.
     This part has no Mac-specific code, so the same rules can move to a phone app.
     """
@@ -80,8 +91,15 @@ def judge_screenshot(name, details):
     if details is None or os.path.splitext(name)[1].lower() != SCREENSHOT_EXTENSION:
         return None
 
+    labels = as_text(details.get("description")) + " " + as_text(details.get("user_comment"))
+    if SCREENSHOT_LABEL in labels.lower():
+        return "it is labelled as a screenshot"
+
+    # iPhone screenshots have a "date taken", but never a camera make or model,
+    # so only those two count as camera details here (decision #16).
+    from_a_camera = details.get("camera_make") or details.get("camera_model")
     size = tuple(sorted((details["width"], details["height"])))
-    if not has_camera_details(details) and size in SCREEN_SIZES:
+    if not from_a_camera and size in SCREEN_SIZES:
         return "it is the exact size of an iPhone or iPad screen"
 
     return None

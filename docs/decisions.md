@@ -275,3 +275,31 @@ Each entry has:
   - *List them in both parts:* confusing, and the same picture would appear twice.
   - *Keep part 2 as it was and add a label to each picture:* longer lists that are harder to read.
 - **Revisit when:** we test on a real WhatsApp folder.
+
+## 16. Fixes after the first test on real WhatsApp pictures and screenshots
+
+- **Date:** 4 Dec 2026
+- **Decision:** Three changes:
+  1. **Screenshots:** use the hidden "Screenshot" label that iPhones write into every
+     screenshot as a clue. For the size rule, only a camera make or model counts as camera
+     details, not the "date taken".
+  2. **Cut-off:** a picture is "covered in text" from **4%**, not 5% (this updates decision #14).
+  3. **WhatsApp names:** pictures named like "PHOTO-2026-10-15-08-07-53.jpg" are very likely
+     from WhatsApp.
+- **Why:** A test folder of real pictures, saved on the iPhone and AirDropped to the Mac, showed:
+  1. A real iPhone screenshot has a "date taken" and a "Screenshot" label, but no camera make
+     or model. Our size rule treated the date as a camera detail, so a screenshot with a plain
+     name like "IMG_1234.PNG" would have been missed.
+  2. An ornate Diwali greeting, mostly artwork with a few words, scored 5.1%, only just above
+     the old cut-off. Real photos scored under 2%, so 4% still leaves a clear gap.
+  3. WhatsApp on the iPhone gives saved pictures this name, and the name travels with the
+     picture when it's AirDropped. This also means file names may help in the phone app,
+     which decision #6 assumed they wouldn't.
+- **Alternatives considered:**
+  - *Ignore the date for all camera-details checks:* forwarded pictures have no date, so it
+    wouldn't change much, but it's a bigger change than this test justifies.
+  - *Keep 5%:* fewer chances of a mistake, but greetings that are mostly artwork would be
+    right on the edge.
+  - *A lower cut-off, like 3%:* more room for greetings, but too close to ordinary photos.
+- **Revisit when:** we test more real greetings (still only five so far), or when building the
+  phone app, where the Photos library marks screenshots and keeps original file names itself.

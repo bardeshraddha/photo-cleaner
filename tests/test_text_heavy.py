@@ -24,13 +24,21 @@ class FindScreenshotsTest(unittest.TestCase):
         self.addCleanup(practice.cleanup)
         self.folder = practice.name
 
-    def make_picture(self, name, size, camera=None):
-        """Create a small practice picture, optionally with camera details."""
+    def make_picture(self, name, size, camera=None, date_taken=None, label=None):
+        """Create a small practice picture, optionally with camera details,
+        a date taken, or a hidden label (stored the way iPhones store them)."""
         path = os.path.join(self.folder, name)
         details = Image.Exif()
         if camera:
             details[271] = "Apple"   # camera make
             details[272] = camera    # camera model
+        camera_section = {}
+        if date_taken:
+            camera_section[36867] = date_taken                              # date taken
+        if label:
+            camera_section[37510] = b"ASCII\x00\x00\x00" + label.encode()   # note
+        if camera_section:
+            details[0x8769] = camera_section
         Image.new("RGB", size, "white").save(path, exif=details)
         return path
 
@@ -70,6 +78,20 @@ class FindScreenshotsTest(unittest.TestCase):
         self.make_picture("IMG_1235.PNG", (2556, 1179))
 
         self.assertIn("IMG_1235.PNG", self.check())
+
+    def test_screenshot_label_is_found(self):
+        # Like the real iPhone screenshot in our test folder: a date taken and a
+        # "Screenshot" label. The size doesn't matter when the label is there.
+        self.make_picture("IMG_1238.PNG", (800, 600), date_taken="2026:12:04 14:05:06",
+                          label="Screenshot")
+
+        self.assertIn("labelled", self.check()["IMG_1238.PNG"])
+
+    def test_iphone_sized_png_with_only_a_date_is_found(self):
+        # A date taken alone doesn't make it a camera photo: iPhone screenshots have one too.
+        self.make_picture("IMG_1239.PNG", IPHONE_SCREEN, date_taken="2026:12:04 14:05:06")
+
+        self.assertIn("iPhone", self.check()["IMG_1239.PNG"])
 
     def test_png_of_another_size_is_not_listed(self):
         # Like a logo or a drawing saved from the internet.

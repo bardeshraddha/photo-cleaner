@@ -30,6 +30,9 @@ CHAT_APP_MAX_SIDE = 1600
 CHAT_APP_NAMES = [
     (re.compile(r"^IMG-\d{8}-WA\d+", re.IGNORECASE), "WhatsApp"),
     (re.compile(r"^WhatsApp Image ", re.IGNORECASE), "WhatsApp"),
+    # WhatsApp on the iPhone names saved pictures by date and time, e.g.
+    # "PHOTO-2026-10-15-08-07-53.jpg". The name travels with the picture when AirDropped.
+    (re.compile(r"^PHOTO-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}"), "WhatsApp"),
     (re.compile(r"^photo_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}"), "Telegram"),
     (re.compile(r"^signal-\d{4}-\d{2}-\d{2}"), "Signal"),
 ]
@@ -48,15 +51,17 @@ APP_LABELS = {
 }
 
 # Numbers that pictures use to label their hidden details (a worldwide standard).
+DESCRIPTION = 270        # a short description; iPhones write "Screenshot" here
 CAMERA_MAKE = 271        # e.g. "Apple"
 CAMERA_MODEL = 272       # e.g. "iPhone 14 Pro"
 MADE_BY = 305            # the app or software that saved the picture
 CAMERA_SECTION = 0x8769  # the section holding the camera settings
 DATE_TAKEN = 36867       # when the photo was taken
+USER_COMMENT = 37510     # a note; iPhones write "Screenshot" here too
 
 
 def read_details(path):
-    """Read a picture's size and hidden camera details. Returns None if it can't be read.
+    """Read a picture's size and hidden details. Returns None if it can't be read.
 
     The file is opened read-only ("rb"). Pillow only reads the start of the file,
     where these details are kept, so this is quick even for big pictures.
@@ -73,6 +78,8 @@ def read_details(path):
                 "camera_model": details.get(CAMERA_MODEL),
                 "date_taken": camera.get(DATE_TAKEN),
                 "made_by": details.get(MADE_BY),
+                "description": details.get(DESCRIPTION),
+                "user_comment": camera.get(USER_COMMENT),
             }
     except Exception:
         # A damaged or unusual file: skip it quietly rather than show a scary error.

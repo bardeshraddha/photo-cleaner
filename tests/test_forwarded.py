@@ -65,13 +65,14 @@ class FindForwardedTest(unittest.TestCase):
 
     def test_chat_app_names_are_very_likely(self):
         for name in ["IMG-20230101-WA0004.jpg", "WhatsApp Image 2023-01-01 at 10.15.32.jpeg",
+                     "PHOTO-2026-10-15-08-07-53.jpg",
                      "photo_2023-01-01_10-15-32.jpg", "signal-2023-01-01-101532.jpg"]:
             # Even with camera details, the name gives it away.
             self.make_picture(name, (1200, 1600), camera="iPhone 14 Pro")
 
         results = self.check()
 
-        self.assertEqual(len(results), 4)
+        self.assertEqual(len(results), 5)
         self.assertTrue(all(level == VERY_LIKELY for level, _ in results.values()))
 
     def test_picture_in_a_whatsapp_folder_is_very_likely(self):
