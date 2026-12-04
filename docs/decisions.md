@@ -217,3 +217,27 @@ Each entry has:
     always named "Screenshot…" anyway.
 - **Revisit when:** Apple releases an iPhone or iPad with a new screen size (add it to the list),
   or when building the phone app, where the Photos library marks screenshots itself.
+
+## 13. Check for text in two steps: a quick look, then a careful second look
+
+- **Date:** 4 Dec 2026
+- **Decision:** Every picture first gets Apple's quick "find text" check. Only pictures where it
+  finds a fair amount of text (to start with, more than about 2% of the picture) get a second,
+  careful look with Apple's "read text" mode. The second look decides how much of the
+  picture is really text. The tool only keeps *where* the text is. The words themselves are
+  thrown away straight away, never saved and never shown. This updates decision #11.
+- **Why:** On 179 real photos in the Pictures folder, the quick check mistook beach scenes for
+  text: a family on the sand (7.7%), leaves and rocks (about 3%). That scored higher than our
+  practice Hindi greeting (6%), so no single cut-off could tell them apart. The careful look
+  scored all those beach photos 0% but still confirmed both practice greetings, English (18%)
+  and Hindi (8%). Because only a few pictures need the second look (4 of 179 here), the whole
+  check stays fast.
+- **Alternatives considered:**
+  - *Quick check only (decision #11):* fastest and never reads words, but it flags ordinary
+    family photos, which would worry our users.
+  - *Careful look on every picture:* just as accurate, but 5–10 times slower on big folders.
+  - *A higher cut-off for the quick check:* would hide the false matches, but also some real
+    greetings, like the practice Hindi one.
+- **Revisit when:** we test on real greetings, especially Hindi and other Indian languages. The
+  careful look doesn't support those languages, and so far it has only seen one practice
+  picture that we drew. Also revisit if the second look turns out to be too slow on large folders.

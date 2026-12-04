@@ -1,8 +1,10 @@
 """Find pictures with lots of text: screenshots, photos of documents, greetings and memes.
 
-This first part finds screenshots (pictures of a phone or computer screen) using quick
-clues only: the file's name, its type and its exact size. It doesn't look at what the
-picture shows.
+Screenshots (pictures of a phone or computer screen) are found using quick clues only:
+the file's name, its type and its exact size.
+
+For other pictures, we measure how much of the picture is covered by text (see
+measure_text below), using a text finder that is passed in from outside.
 
 Pictures are opened read-only. Nothing is changed.
 """
@@ -35,6 +37,14 @@ SCREEN_SIZES = {
     (1536, 2048), (1620, 2160), (1668, 2224), (1640, 2360), (1668, 2388), (1488, 2266),
     (1668, 2420), (2048, 2732), (2064, 2752),
 }
+
+# To measure how much of a picture is covered by text, we lay a 100 x 100 grid over it
+# and count the squares that have text in them.
+GRID = 100
+
+# If the quick look finds text covering more than this share of the picture, we take a
+# careful second look (decision #13). 0.02 means 2%.
+SECOND_LOOK_FROM = 0.02
 
 
 def judge_screenshot(name, details):
@@ -77,3 +87,39 @@ def find_screenshots(paths):
 
     results.sort(key=lambda r: (-os.path.getsize(r[0]), r[0]))
     return results
+
+
+def share_covered(boxes):
+    """How much of a picture the text boxes cover, from 0 (none) to 1 (all of it).
+
+    Each box is (left, bottom, width, height) as fractions of the picture. Boxes often
+    overlap, so we mark the grid squares each box covers and count every square only once.
+    """
+    covered = set()
+    for left, bottom, width, height in boxes:
+        columns = range(max(0, round(left * GRID)), min(GRID, round((left + width) * GRID)))
+        rows = range(max(0, round(bottom * GRID)), min(GRID, round((bottom + height) * GRID)))
+        covered.update((column, row) for column in columns for row in rows)
+    return len(covered) / (GRID * GRID)
+
+
+def measure_text(path, find_text_boxes):
+    """How much of a picture is covered by text, from 0 to 1, or None if it can't be read.
+
+    `find_text_boxes` is the tool that finds the text (on a Mac, text_finder.find_text_boxes).
+    It's passed in, so these rules can move to a phone app unchanged.
+
+    First a quick look. Only if that finds more than SECOND_LOOK_FROM does a careful
+    second look decide, because the quick look can mistake leaves or waves for text.
+    """
+    quick_boxes = find_text_boxes(path, careful=False)
+    if quick_boxes is None:
+        return None
+    quick_share = share_covered(quick_boxes)
+    if quick_share <= SECOND_LOOK_FROM:
+        return quick_share
+
+    careful_boxes = find_text_boxes(path, careful=True)
+    if careful_boxes is None:
+        return None
+    return share_covered(careful_boxes)
