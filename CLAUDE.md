@@ -61,6 +61,8 @@ photo_cleaner/
   scan.py         finds photo files in a folder (skips Photos app libraries)
   duplicates.py   finds exact duplicates (group by size, then SHA-256 fingerprint)
   forwarded.py    finds pictures from chat apps (camera details, size and name clues)
+  text_heavy.py   finds screenshots, greetings/memes and photos of documents (portable rules)
+  text_finder.py  asks Apple's built-in text finder where text is (the only Mac-specific part)
   report.py       prints friendly results
 tests/            automatic checks (unittest)
 docs/             project notes, including the decision log
