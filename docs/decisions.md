@@ -158,3 +158,62 @@ Each entry has:
     in iCloud anyway, and the Photos app is better at managing its own photos.
 - **Revisit when:** building the phone app, which will read the phone's photo library through
   the phone's own tools rather than as files.
+
+## 10. Focus Milestone 3 on greetings and memes, not screenshots and documents
+
+- **Date:** 3 Dec 2026
+- **Decision:** Milestone 3 mainly looks for forwarded greetings, memes and other pictures
+  covered in text. Screenshots and photos of documents are still listed with their sizes,
+  but they are a smaller part.
+- **Why:** The iPhone's Photos app already sorts many of these pictures into groups, using
+  Apple's built-in text finder. On our test iPhone, Collections → Utilities shows Receipts,
+  Handwriting, Illustrations, QR Codes, Documents, Recently Saved and others, and Screenshots
+  has its own group under Media Types. "Illustrations" and "Recently Saved" may catch some
+  greetings, but not photo-style greetings (a sunrise with "Good Morning" written on it) or
+  older forwards. None of these groups say how much space they take up.
+- **Alternatives considered:**
+  - *Treat all text-heavy pictures equally:* simpler, but much of the effort would repeat what
+    the iPhone already does.
+  - *Skip screenshots and documents entirely:* less work, but people would lose a useful
+    "how much space" total, and these are easy to list once text-finding works.
+- **Revisit when:** planning the phone app (check which groups the Photos app has by then), or
+  if Apple adds its own group for greetings and memes.
+
+## 11. Use Apple's built-in text finder instead of Tesseract
+
+- **Date:** 3 Dec 2026
+- **Decision:** To spot text in pictures, use Apple's built-in text finder (called "Vision"),
+  in its "find text" mode. It marks *where* text is in a picture without reading the words.
+  On the Mac, Python talks to it through a free add-on (`pyobjc-framework-Vision`).
+- **Why:** The phone app is meant for iPhone, which has the same text finder built in, so the
+  prototype tests exactly what the app will use. It works well on everyday pictures such as
+  greetings, memes and screenshots. It finds text in any language or script, including Hindi,
+  with no extra files. And because it never reads the words, nothing private (like bank
+  details on a bill) passes through the tool.
+- **Alternatives considered:**
+  - *Tesseract (what we first planned):* free and open source, and works on Android too.
+    But it needs Homebrew to install on this Mac, plus a separate file for each language. It
+    was built for clean scanned pages and often struggles with text over photos or fancy fonts.
+  - *Apple's "read text" mode:* reads the actual words, which we don't need, and only works in
+    the languages Apple supports.
+- **Revisit when:** an Android version is planned (Android would use Google's own on-phone
+  tool, called ML Kit), or "find text" mode turns out to miss too much in testing.
+
+## 12. Spot screenshots by their name, or by the exact size of an iPhone or iPad screen
+
+- **Date:** 4 Dec 2026
+- **Decision:** Screenshots are part of Milestone 3. A picture is a screenshot if its name says
+  so ("Screenshot…", "Screen Shot…"), or if it's a PNG with no camera details that is exactly
+  the size of an iPhone or iPad screen. They are listed with a gentle warning, because they
+  often hold something the person meant to keep, like a ticket or an address.
+- **Why:** Decision #7 left screenshots for this milestone. These clues are quick, because the
+  tool doesn't need to look at what the picture shows. iPhone screenshots are always PNG files
+  of the screen's exact size, even after copying to a computer gives them a plain name like
+  "IMG_1234.PNG".
+- **Alternatives considered:**
+  - *Treat every PNG without camera details as a screenshot:* simpler, but would also catch logos,
+    drawings and stickers saved from the internet.
+  - *Also list Mac screen sizes:* Macs come in too many screen sizes, and Mac screenshots are
+    always named "Screenshot…" anyway.
+- **Revisit when:** Apple releases an iPhone or iPad with a new screen size (add it to the list),
+  or when building the phone app, where the Photos library marks screenshots itself.

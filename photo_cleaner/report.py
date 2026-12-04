@@ -23,11 +23,12 @@ def plural(count, word):
     return f"{count:,} {word}" + ("" if count == 1 else "s")
 
 
-def build_report(folder, photo_count, groups, forwarded=()):
+def build_report(folder, photo_count, groups, forwarded=(), screenshots=()):
     """Return the whole report as text, ready to print.
 
     `groups` are the identical photos (from duplicates.py).
     `forwarded` are the pictures from chat apps (from forwarded.py).
+    `screenshots` are the screenshots (from text_heavy.py).
     """
     folder = os.path.abspath(folder)
     name = os.path.basename(folder) or folder
@@ -84,16 +85,30 @@ def build_report(folder, photo_count, groups, forwarded=()):
                     line += f"  ({reason})"
                 lines.append(line)
 
-    # The grand total. A picture can be in both lists, so we count each one only once.
-    if groups and forwarded:
-        extra_copies = {path for group in groups for path in group[1:]}
-        forwarded_total = sum(
-            os.path.getsize(path) for path, _, _ in forwarded if path not in extra_copies
-        )
-        grand_total = sum(extra_space(group) for group in groups) + forwarded_total
+    # Part 3: screenshots.
+    lines += ["", "3. Screenshots", ""]
+    if not screenshots:
+        lines.append("Good news: no screenshots were found.")
+    else:
+        lines.append("These are pictures of a phone or computer screen. Some may hold something")
+        lines.append("you wanted to keep, like a ticket, a message or an address, so please")
+        lines.append("look through them before removing any.")
+        size = sum(os.path.getsize(path) for path, _ in screenshots)
+        lines.append("")
+        lines.append(f"Screenshots: {plural(len(screenshots), 'picture')}, {human_size(size)}")
+        for path, reason in screenshots:
+            lines.append(f"  {human_size(os.path.getsize(path)):>9}  {show(path)}  ({reason})")
+
+    # The grand total. A picture can be in more than one list, so we count each one only once.
+    parts_with_results = sum(1 for part in (groups, forwarded, screenshots) if part)
+    if parts_with_results >= 2:
+        listed = {path for group in groups for path in group[1:]}
+        listed |= {path for path, _, _ in forwarded}
+        listed |= {path for path, _ in screenshots}
+        grand_total = sum(os.path.getsize(path) for path in listed)
         lines.append("")
         lines.append(f"Altogether, you could free up about {human_size(grand_total)}.")
-        lines.append("(Pictures that appear in both lists are only counted once.)")
+        lines.append("(Pictures that appear in more than one list are only counted once.)")
 
     lines += ["", "Nothing has been deleted. This is only a list."]
     return "\n".join(lines)

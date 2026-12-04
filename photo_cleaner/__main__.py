@@ -5,6 +5,7 @@ import sys
 
 try:
     from .forwarded import find_forwarded
+    from .text_heavy import find_screenshots
 except ImportError:
     print("Photo Cleaner needs a free add-on called Pillow to look inside pictures.")
     print("To install it, type this and press Return:")
@@ -35,12 +36,13 @@ def main(args):
         photos = find_photos(folder)
         groups = find_duplicates(photos)
         forwarded = find_forwarded(folder, photos)
+        screenshots = find_screenshots(photos)
     except KeyboardInterrupt:
         print("\nStopped. Nothing has been changed.")
         return 1
 
     print()
-    print(build_report(folder, len(photos), groups, forwarded))
+    print(build_report(folder, len(photos), groups, forwarded, screenshots))
     return 0
 
 

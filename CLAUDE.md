@@ -51,7 +51,7 @@ python3 -m unittest discover tests                  # run the automatic checks
 
 - Built-in macOS Python 3.9.6. Milestone 1 uses only Python's standard library (nothing to install).
 - Milestone 2 needs Pillow (to read picture details): `python3 -m pip install --user Pillow`
-- Milestone 3 will need Tesseract OCR.
+- Milestone 3 needs Apple's text finder add-on: `python3 -m pip install --user pyobjc-framework-Vision`
 
 ## Project structure
 
